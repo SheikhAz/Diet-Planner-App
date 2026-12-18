@@ -5,15 +5,19 @@
 ![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?logo=flutter&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
 ![Backend](https://img.shields.io/badge/Backend-Django-092E20?logo=django&logoColor=white)
+![Mode](https://img.shields.io/badge/Mode-Online%20only-orange)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 Diet Planner lets trainers build diet plans from a built-in Indian food database, start from ready-made templates, calculate calorie and macro targets, and share the finished plan as a high-quality image or PDF. Plans and food data are stored on the phone. Sign-in is handled by the EnterGYM Django server (`entergym.in`), with PIN and fingerprint quick login after the first sign-in.
+
+> **Online only.** The app works online and does **not** support offline use. An active internet connection is required to open the app and to keep using it. See [Internet Requirement](#internet-requirement).
 
 ---
 
 ## Table of Contents
 
 - [Features](#features)
+- [Internet Requirement](#internet-requirement)
 - [How It Works](#how-it-works)
 - [Authentication](#authentication)
 - [Architecture](#architecture)
@@ -51,19 +55,31 @@ Diet Planner lets trainers build diet plans from a built-in Indian food database
 
 ### Data on the phone
 - Foods, templates and saved plans are stored in a local SQLite database.
-- Diet planning runs on the phone and does not send plan data to a server.
-- Signing in and keeping the login valid need an internet connection (see [Authentication](#authentication)).
+- Plan data is not sent to a server.
+- Storing data on the phone does **not** make the app usable offline. The app requires an internet connection to run (see [Internet Requirement](#internet-requirement)).
+
+---
+
+## Internet Requirement
+
+The app is an **online-only** app. Offline use is not supported.
+
+- An internet connection is needed to start the app. Without one, a "No internet connection" screen is shown with a **Try again** button.
+- The app checks with the EnterGYM server that your login is still valid on launch, when it resumes, and every 5 minutes while it is open.
+- Signing in, signing up, quick login and logging out all need a connection.
+- If the connection is lost, the app cannot be used until it is restored.
 
 ---
 
 ## How It Works
 
-1. **Sign up or log in** with your phone number. The server checks your details and the app confirms the login.
-2. **Set up quick login** (PIN or fingerprint), or skip it.
-3. **Open the planner.** The app goes straight in while your login is active. There is no PIN prompt on every launch.
-4. **Build a plan** from a template or from scratch, using the food database and the calculator.
-5. **Export and share** the plan as an image or PDF.
-6. **Log out** and sign back in with just your phone number and PIN or fingerprint, until the 30-day period ends.
+1. **Connect to the internet.** The app does not open without a connection.
+2. **Sign up or log in** with your phone number. The server checks your details and the app confirms the login.
+3. **Set up quick login** (PIN or fingerprint), or skip it.
+4. **Open the planner.** The app goes straight in while your login is active. There is no PIN prompt on every launch.
+5. **Build a plan** from a template or from scratch, using the food database and the calculator.
+6. **Export and share** the plan as an image or PDF.
+7. **Log out** and sign back in with just your phone number and PIN or fingerprint, until the 30-day period ends.
 
 ---
 
@@ -98,7 +114,7 @@ sequenceDiagram
 | Expiry | 30 days from the first login or sign-up on that phone. Logging out and back in inside the window does not move the expiry. After it ends, the next login starts a new 30-day period. |
 | Quick login | PIN or fingerprint is only asked after a logout or after the 30 days end, not on every app open. The PIN is checked on the phone and never sent to the server. |
 | Wrong PIN | 5 wrong attempts remove the saved quick login and require the password. |
-| Offline | The app needs an internet connection to start. Without it a "No internet connection" screen is shown, with a retry button. |
+| Internet required | The app is online only. It needs an internet connection to start and to keep working. Without it a "No internet connection" screen is shown, with a retry button. Offline use is not supported. |
 | Stored on the phone | Name, phone number, email, session token and device key, in Android Keystore-backed secure storage. The password is never stored. |
 
 ---
@@ -115,6 +131,7 @@ sequenceDiagram
 │   secure storage)      │        SQLite (foods, templates, plans)   │
 └────────────────────────┼───────────────────────────────────────────┘
                          │ HTTPS (login, session check, logout)
+                         │ Internet connection required at all times
                          ▼
               EnterGYM Django server (entergym.in)
               mobile_auth app: sessions, device keys
@@ -122,6 +139,7 @@ sequenceDiagram
 
 - The planner screens are HTML pages bundled in `assets/bundle.zip`, shown in a WebView and served by a loopback-only HTTP server inside the app, protected by a random access cookie.
 - Authentication screens are native Flutter.
+- The app is online only: it checks the session with the server before and while the planner is in use.
 - The Django `mobile_auth` app stores sessions and device credentials (tokens and keys are stored hashed) and enforces the single-device rule with a database constraint.
 
 ---
@@ -153,7 +171,7 @@ Diet-Planner-App/
 
 - Flutter SDK (Dart 3.5 or newer)
 - Android Studio or VS Code with the Flutter extension
-- An Android phone or emulator
+- An Android phone or emulator **with an internet connection**
 - A running EnterGYM backend with the `mobile_auth` app (see below)
 
 ### Install and run
@@ -267,9 +285,10 @@ Error responses use HTTP 401 with a `code` such as `logged_in_elsewhere`, `devic
 
 | Problem | What to check |
 |---|---|
+| App does not open or works only with a connection | The app is online only and does not support offline use. Connect to the internet and open it again. |
+| "No internet connection" screen | The phone cannot reach the server. Check Wi-Fi or mobile data and tap **Try again**. |
 | "Unexpected server response (404)" | The `mobile_auth` URLs are not deployed on that server, or the server is running old code. |
 | Cannot reach the server from a real phone | Use the PC's IP address, run `runserver 0.0.0.0:8000`, allow port 8000 in the firewall, and keep both devices on the same network. |
-| "No internet connection" screen | The phone cannot reach the server. Check the connection and tap **Try again**. |
 | Quick login says it is no longer valid | The password changed or the key was removed. Log in with the password and set up the PIN again. |
 | Logged out unexpectedly | The account was logged in on another phone, or the 30-day period ended. |
 | Planner changes not showing after editing `bundle.zip` | Increase `bundleVersion` in `lib/main.dart` so the app extracts the new bundle. |
